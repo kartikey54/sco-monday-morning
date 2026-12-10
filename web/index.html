@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monday Morning &#183; CrunchCo warehouse</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <p class="eyebrow">CrunchCo Distribution Center &#183; Harrisburg, PA</p>
+    <h1>Monday Morning</h1>
+    <p class="sub" id="asof">Loading the warehouse&#8230;</p>
+  </div>
+  <div class="top-actions">
+    <button id="weatherBtn" class="btn">Check weather now</button>
+    <a class="link" href="api/dashboard" target="_blank" rel="noopener">JSON</a>
+  </div>
+</header>
+
+<main>
+  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+
+  <section class="card wide" aria-labelledby="todo-h">
+    <h2 id="todo-h">Do this first</h2>
+    <ol class="todo" id="todo"></ol>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="sup-h">
+      <h2 id="sup-h">Suppliers <span class="hint">on time vs committed arrival</span></h2>
+      <table class="tbl" id="suppliers">
+        <thead><tr><th>Supplier</th><th>On time</th><th>Last 14 d</th><th>Late in transit</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="callList" class="calllist"></div>
+    </section>
+
+    <section class="card" aria-labelledby="lot-h">
+      <h2 id="lot-h">Next lot to pick <span class="hint">skips expired and &lt; 3 weeks of shelf life</span></h2>
+      <form id="lotForm" class="lotform">
+        <select id="item" aria-label="Item"></select>
+        <button class="btn" type="submit">Find lot</button>
+      </form>
+      <div id="lotResult" class="lotresult"></div>
+    </section>
+
+    <section class="card" aria-labelledby="hum-h">
+      <h2 id="hum-h">Humidity by zone <span class="hint">snapshot day and next 48 h</span></h2>
+      <div id="zones" class="zones"></div>
+    </section>
+
+    <section class="card" aria-labelledby="iss-h">
+      <h2 id="iss-h">Open issues <span class="hint">SCO Issue Management</span></h2>
+      <ul id="issues" class="issues"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="exp-h">
+      <h2 id="exp-h">Expiring within 3 weeks <span class="hint">% of on-hand quantity</span></h2>
+      <div id="expiring" class="bars"></div>
+    </section>
+
+    <section class="card" aria-labelledby="rev-h">
+      <h2 id="rev-h">Revenue by basket <span class="hint">all store orders</span></h2>
+      <div id="revenue" class="bars"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  Built on InterSystems Supply Chain Orchestrator: SC_Data model, Analytics cubes, Business KPIs, Issue Management, an interoperability weather service and Embedded Python.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# docker compose up -d --build
+# Dashboard:  http://localhost:52773/mondaymorning/index.html
+# API:        http://localhost:52773/mondaymorning/api/dashboard
+# Portal:     http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen?$NAMESPACE=SC  (SuperUser / SYS)
+services:
+  sco:
+    build: .
+    image: sco-monday-morning:latest
+    hostname: sco
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "1972:1972"
+    restart: unless-stopped
+
+  webgateway:
+    image: containers.intersystems.com/intersystems/webgateway:2026.1
+    init: true
+    hostname: webgateway
+    depends_on:
+      - sco
+    ports:
+      - "52773:80"
+    environment:
+      - ISC_DATA_DIRECTORY=/webgateway-shared/durable
+      - ISC_CSP_CONF_FILE=/webgateway-shared/CSP.conf
+      - ISC_CSP_INI_FILE=/webgateway-shared/CSP.ini
+    volumes:
+      - type: bind
+        source: ./webgateway
+        target: /webgateway-shared
+    restart: unless-stopped

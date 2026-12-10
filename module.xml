@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+  <Document name="sco-monday-morning.ZPM">
+    <Module>
+      <Name>sco-monday-morning</Name>
+      <Version>1.0.0</Version>
+      <Description>Monday Morning: one screen for a warehouse manager on InterSystems Supply Chain Orchestrator. Supplier on-time KPI, next-expiring-lot API, humidity alerts as SCO issues, warehouse dashboard.</Description>
+      <Keywords>supply chain,SCO,KPI,FEFO,humidity,dashboard,embedded python</Keywords>
+      <Author>
+        <Person>Kartikey Sharma</Person>
+        <License>MIT</License>
+        <CopyrightDate>2026</CopyrightDate>
+      </Author>
+      <Packaging>module</Packaging>
+      <SourcesRoot>src/cls</SourcesRoot>
+      <Resource Name="MondayMorning.PKG"/>
+      <FileCopy Name="data/" Target="${mgrdir}mondaymorning/data/"/>
+      <FileCopy Name="web/" Target="${mgrdir}mondaymorning/web/"/>
+      <Invoke Class="MondayMorning.Setup.Installer" Method="Run" Phase="Activate" When="After">
+        <Arg>${mgrdir}mondaymorning/</Arg>
+      </Invoke>
+      <UnitTest Name="/tests" Package="MondayMorning.Test" Phase="test"/>
+    </Module>
+  </Document>
+</Export>

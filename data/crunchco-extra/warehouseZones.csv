@@ -1,0 +1,6 @@
+ZoneId,LocationId,Name,DraftFactor,RhAlertPct,TypicalCategories
+Z-DOCK,LOC-WARE-001,Receiving dock (door 1-4),0.7,72,Cookies|Packaging
+Z-A,LOC-WARE-001,"Aisle A, north wall",0.55,65,Cookies|Snacks
+Z-B,LOC-WARE-001,"Aisle B, centre racks",0.3,60,Candy|Nuts|Beverage
+Z-C,LOC-WARE-001,"Aisle C, chocolate bay",0.2,55,Chocolate
+Z-PACK,LOC-WARE-001,Basket packing floor,0.4,60,Packaging|Snacks|Nuts
