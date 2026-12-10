@@ -1,8 +1,7 @@
 .DS_Store
-webgateway/durable/*
-!webgateway/durable/.keep
 external/
 __pycache__/
 *.pyc
 .env
 node_modules/
+webgateway/durable/

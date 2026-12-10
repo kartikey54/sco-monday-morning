@@ -14,7 +14,8 @@ services:
     restart: unless-stopped
 
   webgateway:
-    image: containers.intersystems.com/intersystems/webgateway:2026.1
+    build: ./webgateway
+    image: sco-monday-morning-webgateway:latest
     init: true
     hostname: webgateway
     depends_on:
@@ -22,11 +23,12 @@ services:
     ports:
       - "52773:80"
     environment:
-      - ISC_DATA_DIRECTORY=/webgateway-shared/durable
+      - ISC_DATA_DIRECTORY=/webgateway-durable
       - ISC_CSP_CONF_FILE=/webgateway-shared/CSP.conf
       - ISC_CSP_INI_FILE=/webgateway-shared/CSP.ini
     volumes:
-      - type: bind
-        source: ./webgateway
-        target: /webgateway-shared
+      - webgateway-durable:/webgateway-durable
     restart: unless-stopped
+
+volumes:
+  webgateway-durable:
