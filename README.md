@@ -2,7 +2,7 @@
 
 [![build](https://github.com/kartikey54/sco-monday-morning/actions/workflows/build.yml/badge.svg)](https://github.com/kartikey54/sco-monday-morning/actions/workflows/build.yml)
 
-**TL;DR** Monday Morning answers the four questions Sam, the CrunchCo warehouse manager, has before his first coffee, using InterSystems Supply Chain Orchestrator (SCO): which suppliers are late and whom to call (Business KPI on an Analytics cube), which lot to pick next (REST API that skips expired and short-dated lots), which part of the building is too damp (weather ingest that opens SCO issues), how the warehouse is doing overall (one dashboard), and who changed a stock count or an issue (a field-level audit trail, our take on the InterSystems Idea [DPI-I-978](https://ideas.intersystems.com/ideas/DPI-I-978)). `docker compose up -d --build`, then open http://localhost:52773/mondaymorning/index.html.
+**TL;DR** Monday Morning answers the five questions Sam, the CrunchCo warehouse manager, has before his first coffee, using InterSystems Supply Chain Orchestrator (SCO): which suppliers are late and whom to call (Business KPI on an Analytics cube), which lot to pick next (REST API that skips expired and short-dated lots), which part of the building is too damp (weather ingest that opens SCO issues), how the warehouse is doing overall (one dashboard), and who changed a stock count or an issue (a field-level audit trail, our take on the InterSystems Idea [DPI-I-978](https://ideas.intersystems.com/ideas/DPI-I-978)). `docker compose up -d --build`, then open http://localhost:52773/mondaymorning/index.html.
 
 ![Monday Morning dashboard](docs/media/dashboard.png)
 
