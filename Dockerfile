@@ -10,3 +10,12 @@ COPY --chown=irisowner:irisowner . .
 RUN iris start IRIS \
  && iris session IRIS < iris.script \
  && iris stop IRIS quietly
+
+# Online demo (InterSystems Developer Cloud runs this one image on port 52773): the IRIS
+# web server serves only /mondaymorning/, and DEMO_MODE=1 replaces the default passwords. See demo/.
+USER root
+RUN cp /home/irisowner/mondaymorning/demo/httpd-local.conf /usr/irissys/httpd/conf/httpd-local.conf \
+ && chown irisowner:irisowner /usr/irissys/httpd/conf/httpd-local.conf \
+ && chmod +x /home/irisowner/mondaymorning/demo/start.sh /home/irisowner/mondaymorning/demo/after-start.sh
+USER irisowner
+ENTRYPOINT ["/tini", "--", "/home/irisowner/mondaymorning/demo/start.sh"]
