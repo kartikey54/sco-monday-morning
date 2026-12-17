@@ -49,14 +49,15 @@ ClassMethod Watch(table As %String, field As %String, by As %String = "", apply 
     set iter = t.columns.%GetIterator()
     while iter.%GetNext(, .c) { set:$zconvert(c.name, "L")=$zconvert(field, "L") col = c.name }
     quit:col="" {"error": ("no auditable column "_field_" in "_t.table)}
-    set out = {"table": (t.table), "field": (col), "class": (t.class), "key": (t.key), "added": false}
+    set out = {"table": (t.table), "field": (col), "class": (t.class), "key": (t.key)}
+    do out.%Set("added", 0, "boolean")
     quit:##class(MondayMorning.Data.AuditWatch).FieldIdxExists(t.class, col) out
     set w = ##class(MondayMorning.Data.AuditWatch).%New()
     set w.ClassName = t.class, w.TableName = t.table, w.FieldName = col, w.KeyField = t.key
     set w.AddedBy = $extract($select(by'="": by, 1: $username), 1, 100)
     set sc = w.%Save()
     quit:'sc {"error": ($system.Status.GetErrorText(sc))}
-    set out.added = true
+    do out.%Set("added", 1, "boolean")
     if apply {
         set sc = ..Apply(t.class)
         set:'sc out.error = $system.Status.GetErrorText(sc)
@@ -216,7 +217,7 @@ ClassMethod Fields() As %DynamicArray
     while rs.%Next() {
         do out.%Push({"table": (rs.TableName), "field": (rs.FieldName), "class": (rs.ClassName), "key": (rs.KeyField),
             "addedAt": (rs.AddedAt), "addedBy": (rs.AddedBy), "changes": (+rs.changes), "lastChange": (rs.lastChange),
-            "triggers": (..TriggersOn(rs.ClassName) '= "")})
+            "triggers": (..TriggersOn(rs.ClassName))})
     }
     quit out
 }

@@ -3,7 +3,7 @@
 Class MondayMorning.Test.Audit Extends %UnitTest.TestCase
 {
 
-Method OnAfterOneTest() As %Status
+Method OnAfterOneTest(testname As %String) As %Status
 {
     do ##class(MondayMorning.Audit).SetActor()
     &sql(DELETE FROM MondayMorning_Data.AuditChange WHERE ChangedBy %STARTSWITH 'unit-test')
@@ -21,7 +21,7 @@ Method TestDefaultsInstalled()
     set fields = ##class(MondayMorning.Audit).Fields()
     set names = ""
     set iter = fields.%GetIterator()
-    while iter.%GetNext(, .f) { set names = names_","_f.table_"."_f.field_$select(f.triggers: "+", 1: "") }
+    while iter.%GetNext(, .f) { set names = names_","_f.table_"."_f.field_$select(f.triggers'="": "+", 1: "") }
     do $$$AssertTrue(names [ ",SC_Data.ProductInventory.quantity+", "stock quantity is audited and its triggers are compiled")
     do $$$AssertTrue(names [ ",SC_Data.Issue.status+", "issue status is audited")
     do $$$AssertEquals(##class(MondayMorning.Audit).TriggersOn("SC.Data.ProductInventory"), "MMAuditInsert,MMAuditUpdate,MMAuditDelete")
