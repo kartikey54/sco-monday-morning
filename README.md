@@ -143,7 +143,7 @@ The contest snapshot in `data/contest/` comes from [sc-developer-contest-setup](
 | Complete the Survey | | |
 | First Article on Developer Community | | |
 | Second Article on Developer Community | | |
-| Video | | |
+| Video | [Monday Morning demo on YouTube](https://youtu.be/lfpqY8dOpzw) (Sam's Monday morning in the running app) | + |
 
 ## License
 
