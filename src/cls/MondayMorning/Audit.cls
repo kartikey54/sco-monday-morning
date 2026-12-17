@@ -31,7 +31,7 @@ ClassMethod Install() As %DynamicObject
         if r.error '= "" { do out.errors.%Push(r.error) } else { do out.watched.%Push(r.table_"."_r.field) }
     }
     set classes = ""
-    set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT DISTINCT ClassName FROM MondayMorning_Data.AuditWatch")
+    set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT DISTINCT %EXACT(ClassName) AS ClassName FROM MondayMorning_Data.AuditWatch")
     while rs.%Next() {
         set sc = ..Apply(rs.ClassName)
         do:'sc out.errors.%Push(rs.ClassName_": "_$system.Status.GetErrorText(sc))
