@@ -34,10 +34,9 @@ jobs:
       - name: IRIS unit tests (IPM, in the running container)
         run: |
           docker compose exec -T sco iris session IRIS -U SC '##class(%IPM.Main).Shell("sco-monday-morning test -only")' 2>&1 | tee tests.log
-          printf '%s\n' 'set i=$order(^UnitTest.Result(""),-1),(m,a,f)=0,s="" for { set s=$order(^UnitTest.Result(i,s)) quit:s=""  set c="" for { set c=$order(^UnitTest.Result(i,s,c)) quit:c=""  set t="" for { set t=$order(^UnitTest.Result(i,s,c,t)) quit:t=""  set m=m+1,f=f+($listget(^UnitTest.Result(i,s,c,t))=0) set k="" for { set k=$order(^UnitTest.Result(i,s,c,t,k)) quit:k=""  set a=a+1 } } } }' 'write !,"RESULT test methods=",m," assertions=",a," failed methods=",f,!' 'halt' \
-            | docker compose exec -T sco iris session IRIS -U SC | tee counts.log
-          grep -q "passed" tests.log
-          ! grep -qiE "\bfailed\b" tests.log
+          grep -q "All PASSED" tests.log
+          grep -qE "Methods: [0-9]+ total, [0-9]+ passed, 0 failed" tests.log
+          grep -qE "Assertions: [0-9]+ total, [0-9]+ passed, 0 failed" tests.log
       - name: Smoke test, dashboard and lot picker
         run: |
           curl -sf http://localhost:52773/mondaymorning/index.html | grep -q "Who changed what"

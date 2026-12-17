@@ -38,7 +38,7 @@ Then open:
 | API, all dashboard data | http://localhost:52773/mondaymorning/api/dashboard |
 | Management Portal (SuperUser / SYS) | http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen?$NAMESPACE=SC |
 
-Run the unit tests (TESTCOUNT):
+Run the unit tests (23 tests, 99 assertions; 7 of them for the audit trail):
 
 ```bash
 docker compose exec sco iris session IRIS -U SC '##class(%IPM.Main).Shell("sco-monday-morning test -only")'
