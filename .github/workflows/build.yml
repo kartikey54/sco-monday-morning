@@ -19,18 +19,25 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           docker system prune -af >/dev/null
           df -h /
-      - name: Build (installs the module with IPM and runs the IRIS unit tests)
+      - name: Build (installs the module with IPM into SCO)
         run: docker compose build --progress=plain sco webgateway 2>&1 | tee build.log
-      - name: Unit test results
+      - name: Install log
         run: |
-          grep -E "MondayMorning/Test (passed|failed)|Test.[A-Za-z]+ (passed|failed)|Test[A-Za-z]+\(\) (passed|failed)|FAILED|Setup failed|field audit|watched:" build.log || true
-          grep -qE "MondayMorning/Test passed" build.log
-          ! grep -qE "MondayMorning/Test failed|Some tests FAILED|Setup failed" build.log
+          grep -E "^#[0-9]+ [0-9.]+ ([0-9]/7|    |Done\.|Setup failed|\[SC\|sco-monday-morning\])" build.log || true
+          grep -q "Activate SUCCESS" build.log
+          ! grep -q "Setup failed" build.log
       - name: Start SCO and the web gateway
         run: |
           docker compose up -d sco webgateway
           for i in $(seq 1 60); do curl -sf $API/health && break; sleep 5; done
           echo
+      - name: IRIS unit tests (IPM, in the running container)
+        run: |
+          docker compose exec -T sco iris session IRIS -U SC '##class(%IPM.Main).Shell("sco-monday-morning test -only")' 2>&1 | tee tests.log
+          printf '%s\n' 'set i=$order(^UnitTest.Result(""),-1),(m,a,f)=0,s="" for { set s=$order(^UnitTest.Result(i,s)) quit:s=""  set c="" for { set c=$order(^UnitTest.Result(i,s,c)) quit:c=""  set t="" for { set t=$order(^UnitTest.Result(i,s,c,t)) quit:t=""  set m=m+1,f=f+($listget(^UnitTest.Result(i,s,c,t))=0) set k="" for { set k=$order(^UnitTest.Result(i,s,c,t,k)) quit:k=""  set a=a+1 } } } }' 'write !,"RESULT test methods=",m," assertions=",a," failed methods=",f,!' 'halt' \
+            | docker compose exec -T sco iris session IRIS -U SC | tee counts.log
+          grep -q "passed" tests.log
+          ! grep -qiE "\bfailed\b" tests.log
       - name: Smoke test, dashboard and lot picker
         run: |
           curl -sf http://localhost:52773/mondaymorning/index.html | grep -q "Who changed what"
