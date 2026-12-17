@@ -140,7 +140,7 @@ The contest snapshot in `data/contest/` comes from [sc-developer-contest-setup](
 | Online Demo | | |
 | Implement an InterSystems Community Idea | | |
 | Find a Bug in Supply Chain Orchestrator | | |
-| Complete the Survey | | |
+| Complete the Survey | Completed 2026-12-17 ([contest survey](https://forms.cloud.microsoft/r/AGuRKF5Jpn)), signed as Kartikey Sharma for all three of my entries | + |
 | First Article on Developer Community | | |
 | Second Article on Developer Community | | |
 | Video | [Monday Morning demo on YouTube](https://youtu.be/lfpqY8dOpzw) (Sam's Monday morning in the running app) | + |
