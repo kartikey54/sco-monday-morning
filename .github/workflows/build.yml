@@ -70,9 +70,9 @@ jobs:
           print("audit trail OK:", sam["changedBy"], sam["old"], "->", sam["new"], "|", sql["changedBy"], sql["old"], "->", sql["new"])
           PY
           # 4. Sam closes an SCO issue: its status change is in the history
-          UID=$(curl -sf $API/issues | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["uid"])')
-          curl -sf -X POST -H "X-MM-User: Sam" -H "Content-Type: application/json" -d '{}' $API/issues/$UID/close; echo
-          curl -sf "$API/audit/history?table=SC_Data.Issue&field=status&key=$UID" | tee ihist.json; echo
+          ISSUE=$(curl -sf $API/issues | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["uid"])')
+          curl -sf -X POST -H "X-MM-User: Sam" -H "Content-Type: application/json" -d '{}' $API/issues/$ISSUE/close; echo
+          curl -sf "$API/audit/history?table=SC_Data.Issue&field=status&key=$ISSUE" | tee ihist.json; echo
           python3 -c 'import json; c=json.load(open("ihist.json"))[0]; assert c["changedBy"]=="Sam" and c["old"]=="open" and c["new"]=="closed", c'
           # 5. Sam picks another field to audit in the UI; changes to it are recorded from then on
           curl -sf -X POST -H "X-MM-User: Sam" -H "Content-Type: application/json" -d '{"table":"SC_Data.ProductInventory","field":"expirationDate"}' $API/audit/fields | tee watch.json; echo
