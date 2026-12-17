@@ -2,6 +2,8 @@
 
 [![build](https://github.com/kartikey54/sco-monday-morning/actions/workflows/build.yml/badge.svg)](https://github.com/kartikey54/sco-monday-morning/actions/workflows/build.yml)
 
+**Online demo:** https://sco-monday-morning.developer.iris-cloud.app/mondaymorning/index.html (no login needed; hosted on InterSystems Developer Cloud)
+
 **TL;DR** Monday Morning answers the five questions Sam, the CrunchCo warehouse manager, has before his first coffee, using InterSystems Supply Chain Orchestrator (SCO): which suppliers are late and whom to call (Business KPI on an Analytics cube), which lot to pick next (REST API that skips expired and short-dated lots), which part of the building is too damp (weather ingest that opens SCO issues), how the warehouse is doing overall (one dashboard), and who changed a stock count or an issue (a field-level audit trail, our take on the InterSystems Idea [DPI-I-978](https://ideas.intersystems.com/ideas/DPI-I-978)). `docker compose up -d --build`, then open http://localhost:52773/mondaymorning/index.html.
 
 ![Monday Morning dashboard](docs/media/dashboard.png)
@@ -178,7 +180,7 @@ The contest snapshot in `data/contest/` comes from [sc-developer-contest-setup](
 | Embedded Python | `MondayMorning.Analytics.SupplierScorecard`, `MondayMorning.Humidity.IngestWeather`, `MondayMorning.Setup.Loader` | + |
 | Docker Container Usage | `Dockerfile`, `docker-compose.yml`; `docker compose up -d --build` | + |
 | IPM Package Deployment | `module.xml`; `zpm "install sco-monday-morning"` | + |
-| Online Demo | | |
+| Online Demo | https://sco-monday-morning.developer.iris-cloud.app/mondaymorning/index.html (no login needed) | + |
 | Implement an InterSystems Community Idea | [DPI-I-978 Audit Trail History at the Field Level](https://ideas.intersystems.com/ideas/DPI-I-978) (Community Opportunity). See [Who changed what](#who-changed-what-intersystems-idea-dpi-i-978): Sam picks the fields, sees who changed them, when, from what to what, in the dashboard. `MondayMorning.Audit`, tests in `MondayMorning.Test.Audit`, checked on every push by the [build workflow](https://github.com/kartikey54/sco-monday-morning/actions/workflows/build.yml) | + |
 | Find a Bug in Supply Chain Orchestrator | | |
 | Complete the Survey | Completed 2026-12-17 ([contest survey](https://forms.cloud.microsoft/r/AGuRKF5Jpn)), signed as Kartikey Sharma for all three of my entries | + |

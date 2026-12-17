@@ -3,7 +3,7 @@
   <Document name="sco-monday-morning.ZPM">
     <Module>
       <Name>sco-monday-morning</Name>
-      <Version>1.0.2</Version>
+      <Version>1.0.3</Version>
       <Description>Monday Morning: one screen for a warehouse manager on InterSystems Supply Chain Orchestrator. Supplier on-time KPI, next-expiring-lot API, humidity alerts as SCO issues, warehouse dashboard.</Description>
       <Keywords>supply chain,SCO,KPI,FEFO,humidity,dashboard,embedded python</Keywords>
       <Author>
