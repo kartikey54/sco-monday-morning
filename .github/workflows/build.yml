@@ -1,0 +1,77 @@
+# Clean build on a fresh x86-64 runner: the Docker image (IPM install + IRIS unit tests), then the
+# running app, including the field audit trail (Ideas Portal DPI-I-978), answers through the web gateway.
+name: build
+on:
+  push:
+    branches: [main, audit-trail]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      API: http://localhost:52773/mondaymorning/api
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space (the SCO image is large)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker system prune -af >/dev/null
+          df -h /
+      - name: Build (installs the module with IPM and runs the IRIS unit tests)
+        run: docker compose build --progress=plain sco webgateway 2>&1 | tee build.log
+      - name: Unit test results
+        run: |
+          grep -E "MondayMorning/Test (passed|failed)|Test.[A-Za-z]+ (passed|failed)|Test[A-Za-z]+\(\) (passed|failed)|FAILED|Setup failed|field audit|watched:" build.log || true
+          grep -qE "MondayMorning/Test passed" build.log
+          ! grep -qE "MondayMorning/Test failed|Some tests FAILED|Setup failed" build.log
+      - name: Start SCO and the web gateway
+        run: |
+          docker compose up -d sco webgateway
+          for i in $(seq 1 60); do curl -sf $API/health && break; sleep 5; done
+          echo
+      - name: Smoke test, dashboard and lot picker
+        run: |
+          curl -sf http://localhost:52773/mondaymorning/index.html | grep -q "Who changed what"
+          curl -sf $API/lots/next/PART003 | tee lot.json; echo
+          grep -q '"lotNumber"' lot.json
+      - name: Smoke test, field audit trail (DPI-I-978)
+        run: |
+          set -x
+          curl -sf $API/audit/fields | tee fields.json; echo
+          grep -q '"table":"SC_Data.ProductInventory","field":"quantity"' fields.json
+          curl -sf $API/audit/tables | python3 -c 'import sys,json; t=json.load(sys.stdin); print(len(t), "auditable SCO tables"); assert any(x["table"]=="SC_Data.Issue" for x in t)'
+          LOT=$(python3 -c 'import json; print(json.load(open("lot.json"))["lot"]["lotNumber"])')
+          QTY=$(python3 -c 'import json; print(json.load(open("lot.json"))["lot"]["quantityAvailable"])')
+          # 1. Sam corrects a count from the dashboard
+          curl -sf -X POST -H "X-MM-User: Sam" -H "X-MM-Reason: cycle count" -H "Content-Type: application/json" \
+            -d "{\"quantity\": $((QTY - 10))}" $API/lots/$LOT/count; echo
+          # 2. someone else changes it back with plain SQL from an IRIS terminal
+          printf 'set r=##class(%%SQL.Statement).%%ExecDirect(,"UPDATE SC_Data.ProductInventory SET quantity=? WHERE lotNumber=?",%s,"%s")\nwrite "SQLCODE=",r.%%SQLCODE,!\nhalt\n' "$QTY" "$LOT" \
+            | docker compose exec -T sco iris session IRIS -U SC
+          # 3. the history shows both, newest first, with who / old / new / through what
+          curl -sf "$API/audit/history?table=SC_Data.ProductInventory&field=quantity&key=$LOT" | tee hist.json; echo
+          python3 - "$QTY" <<'PY'
+          import json, sys
+          q = int(sys.argv[1]); h = json.load(open("hist.json"))
+          assert len(h) >= 2, h
+          sql, sam = h[0], h[1]
+          assert sam["changedBy"] == "Sam" and sam["reason"] == "cycle count" and sam["via"].startswith("POST /mondaymorning/api/lots/"), sam
+          assert int(sam["old"]) == q and int(sam["new"]) == q - 10, sam
+          assert sql["changedBy"] != "Sam" and sql["via"].startswith("process "), sql
+          assert int(sql["old"]) == q - 10 and int(sql["new"]) == q, sql
+          print("audit trail OK:", sam["changedBy"], sam["old"], "->", sam["new"], "|", sql["changedBy"], sql["old"], "->", sql["new"])
+          PY
+          # 4. Sam closes an SCO issue: its status change is in the history
+          UID=$(curl -sf $API/issues | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["uid"])')
+          curl -sf -X POST -H "X-MM-User: Sam" -H "Content-Type: application/json" -d '{}' $API/issues/$UID/close; echo
+          curl -sf "$API/audit/history?table=SC_Data.Issue&field=status&key=$UID" | tee ihist.json; echo
+          python3 -c 'import json; c=json.load(open("ihist.json"))[0]; assert c["changedBy"]=="Sam" and c["old"]=="open" and c["new"]=="closed", c'
+          # 5. Sam picks another field to audit in the UI; changes to it are recorded from then on
+          curl -sf -X POST -H "X-MM-User: Sam" -H "Content-Type: application/json" -d '{"table":"SC_Data.ProductInventory","field":"expirationDate"}' $API/audit/fields | tee watch.json; echo
+          grep -q '"added":true' watch.json
+          curl -sf -X DELETE $API/audit/fields/SC_Data.ProductInventory/expirationDate | grep -q '"removed":true'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=200 sco

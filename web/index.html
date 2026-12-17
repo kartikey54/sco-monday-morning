@@ -14,6 +14,7 @@
     <p class="sub" id="asof">Loading the warehouse&#8230;</p>
   </div>
   <div class="top-actions">
+    <label class="who">You are <input id="actor" maxlength="60" aria-label="Your name, recorded in the audit trail"></label>
     <button id="weatherBtn" class="btn">Check weather now</button>
     <a class="link" href="api/dashboard" target="_blank" rel="noopener">JSON</a>
   </div>
@@ -66,6 +67,34 @@
       <div id="revenue" class="bars"></div>
     </section>
   </div>
+
+  <section class="card wide audit" aria-labelledby="aud-h">
+    <h2 id="aud-h">Who changed what <span class="hint">field audit trail on SCO tables, <a href="https://ideas.intersystems.com/ideas/DPI-I-978" target="_blank" rel="noopener">Ideas Portal DPI-I-978</a></span></h2>
+    <div class="audit-top">
+      <div>
+        <div class="sub2">Fields being audited</div>
+        <div id="watched" class="chips"></div>
+      </div>
+      <form id="watchForm" class="auditform">
+        <span class="sub2">Audit another field</span>
+        <select id="watchTable" aria-label="Table"></select>
+        <select id="watchField" aria-label="Field"></select>
+        <button class="btn small" type="submit">Audit it</button>
+      </form>
+    </div>
+    <form id="histForm" class="auditform">
+      <select id="histField" aria-label="Field"><option value="">All audited fields</option></select>
+      <input id="histKey" placeholder="Lot number or issue id (optional)" aria-label="Lot number or issue id">
+      <input id="histBy" placeholder="Changed by (optional)" aria-label="Changed by">
+      <button class="btn small" type="submit">Show history</button>
+    </form>
+    <div class="histwrap">
+      <table class="tbl hist" id="history">
+        <thead><tr><th>When (UTC)</th><th>Who</th><th>Record</th><th>Field</th><th>Change</th><th>Through</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">

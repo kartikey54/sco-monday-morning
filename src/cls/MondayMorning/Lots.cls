@@ -66,4 +66,19 @@ ClassMethod NextLotJson(item As %String, asOf As %String = "") As %String(MAXLEN
     quit ..NextLot(item, asOf).%ToJSON()
 }
 
+/// Cycle count correction: set the on-hand quantity of one lot (inventory uid or lot number).
+/// The change goes through SQL, so the field audit records who changed it, from what, to what.
+/// Returns {inventoryId, lotNumber, before, after} or {error}.
+ClassMethod Count(lot As %String, quantity As %String) As %DynamicObject
+{
+    quit:(quantity="")||(quantity'?1.N) {"error": "quantity must be a whole number, 0 or more"}
+    set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT uid, lotNumber, quantity, quantityReserved FROM SC_Data.ProductInventory WHERE uid = ? OR lotNumber = ?", lot, lot)
+    quit:'rs.%Next() {"error": ("unknown lot "_lot)}
+    set out = {"inventoryId": (rs.uid), "lotNumber": (rs.lotNumber), "before": (+rs.quantity), "after": (+quantity)}
+    quit:+quantity<rs.quantityReserved {"error": ("quantity "_quantity_" is below the "_(+rs.quantityReserved)_" units already reserved")}
+    set r = ##class(%SQL.Statement).%ExecDirect(, "UPDATE SC_Data.ProductInventory SET quantity = ? WHERE uid = ?", +quantity, out.inventoryId)
+    quit:r.%SQLCODE<0 {"error": (r.%Message)}
+    quit out
+}
+
 }

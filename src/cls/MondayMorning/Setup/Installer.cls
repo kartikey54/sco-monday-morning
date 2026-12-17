@@ -5,7 +5,8 @@
 /// 3. registers the six Business KPIs with SCO
 /// 4. creates the web apps /mondaymorning (dashboard) and /mondaymorning/api (REST)
 /// 5. adds the hourly weather ingest service to the SCO production
-/// 6. runs a first humidity check so the issue list is not empty
+/// 6. turns on the field audit trail (Ideas Portal DPI-I-978) for stock and issue fields
+/// 7. runs a first humidity check so the issue list is not empty
 Class MondayMorning.Setup.Installer
 {
 
@@ -26,27 +27,35 @@ ClassMethod Run(appDir As %String, ingestWeather As %Boolean = 1) As %Status
         write "Monday Morning setup from ", appDir, !
         set ^MondayMorning("appDir") = appDir
 
-        write "1/6 loading data: "
+        write "1/7 loading data: "
         write ##class(MondayMorning.Setup.Loader).LoadAll(appDir_"data"), !
 
-        write "2/6 building cubes", !
+        write "2/7 building cubes", !
         for cube = "MMSupplierDelivery", "MMLotHealth", "MMSalesOrders", "MMRevenue", "MMZoneHumidity" {
             set s = ##class(%DeepSee.Utils).%BuildCube(cube, 0, 0)
             write "    ", cube, ": ", $select(s: "ok", 1: $system.Status.GetErrorText(s)), !
             set:'s sc = $system.Status.AppendStatus(sc, s)
         }
 
-        write "3/6 KPIs: ", ##class(MondayMorning.Setup.KPIs).Install().%ToJSON(), !
+        write "3/7 KPIs: ", ##class(MondayMorning.Setup.KPIs).Install().%ToJSON(), !
 
-        write "4/6 web apps", !
+        write "4/7 web apps", !
         set s = ..WebApps(appDir_"web")
         set:'s sc = $system.Status.AppendStatus(sc, s)
 
-        write "5/6 weather service", !
+        write "5/7 weather service", !
         set s = ..AddWeatherService()
         write "    ", $select(s: "ok", 1: $system.Status.GetErrorText(s)), !
 
-        write "6/6 first humidity check", !
+        write "6/7 field audit trail", !
+        set r = ##class(MondayMorning.Audit).Install()
+        write "    watched: ", r.watched.%ToJSON(), !
+        if r.errors.%Size() {
+            write "    errors: ", r.errors.%ToJSON(), !
+            set sc = $system.Status.AppendStatus(sc, $$$ERROR($$$GeneralError, "field audit: "_r.errors.%ToJSON()))
+        }
+
+        write "7/7 first humidity check", !
         set r = ##class(MondayMorning.Humidity).Check(ingestWeather)
         write "    issues: ", r.issues.%Size(), !
         write "Done. Dashboard: http://localhost:52773/mondaymorning/", !
@@ -88,7 +97,8 @@ ClassMethod WebApps(webDir As %String) As %Status
     for stmt = "GRANT SELECT ON SCHEMA SC_Data TO "_..#ROLE,
                "GRANT SELECT ON SCHEMA SC_Core_Analytics_KPI TO "_..#ROLE,
                "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA MondayMorning_Data TO "_..#ROLE,
-               "GRANT SELECT, INSERT, UPDATE ON SC_Data.Issue TO "_..#ROLE {
+               "GRANT SELECT, INSERT, UPDATE ON SC_Data.Issue TO "_..#ROLE,
+               "GRANT UPDATE ON SC_Data.ProductInventory TO "_..#ROLE {
         set r = ##class(%SQL.Statement).%ExecDirect(, stmt)
         if r.%SQLCODE < 0 { write "    ", stmt, ": ", r.%Message, ! }
     }

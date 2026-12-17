@@ -8,6 +8,12 @@
 ///   GET  /issues                    open SCO issues raised by Monday Morning
 ///   POST /issues/:uid/close         close one (SCO issue status -> closed)
 ///   GET  /dashboard                 everything Sam's screen needs in one call (Task 4)
+///   POST /lots/:lot/count           cycle count: set a lot's on-hand quantity (audited)
+///   GET  /audit/fields              audited fields (Ideas Portal DPI-I-978) with change counts
+///   POST /audit/fields              start auditing {table, field}
+///   DELETE /audit/fields/:table/:field  stop auditing a field
+///   GET  /audit/tables              SCO tables and columns that can be audited
+///   GET  /audit/history             who changed what; ?table=&field=&key=&by=&limit=
 ///   GET  /items                     item list for the lot picker
 ///   GET  /health                    liveness and data counts
 Class MondayMorning.API.REST Extends %CSP.REST
@@ -26,6 +32,12 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/items" Method="GET" Call="Items"/>
   <Route Url="/lots/next" Method="GET" Call="NextLotQuery"/>
   <Route Url="/lots/next/:item" Method="GET" Call="NextLot"/>
+  <Route Url="/lots/:lot/count" Method="POST" Call="CountLot"/>
+  <Route Url="/audit/fields" Method="GET" Call="AuditFields"/>
+  <Route Url="/audit/fields" Method="POST" Call="AuditWatch"/>
+  <Route Url="/audit/fields/:table/:field" Method="DELETE" Call="AuditUnwatch"/>
+  <Route Url="/audit/tables" Method="GET" Call="AuditTables"/>
+  <Route Url="/audit/history" Method="GET" Call="AuditHistory"/>
   <Route Url="/suppliers" Method="GET" Call="Suppliers"/>
   <Route Url="/kpi/:name" Method="GET" Call="Kpi"/>
   <Route Url="/humidity" Method="GET" Call="Humidity"/>
@@ -53,7 +65,7 @@ ClassMethod Health() As %Status
     &sql(SELECT COUNT(*) INTO :lots FROM SC_Data.ProductInventory)
     &sql(SELECT COUNT(*) INTO :ships FROM SC_Data.SupplyShipment)
     &sql(SELECT COUNT(*) INTO :zones FROM MondayMorning_Data.Zone)
-    quit ..Reply({"ok": true, "asOf": (##class(MondayMorning.Config).AsOf()), "lots": (lots), "supplyShipments": (ships), "zones": (zones), "version": "1.0.0"})
+    quit ..Reply({"ok": true, "asOf": (##class(MondayMorning.Config).AsOf()), "lots": (lots), "supplyShipments": (ships), "zones": (zones), "version": "1.0.2"})
 }
 
 ClassMethod Items() As %Status
@@ -138,6 +150,50 @@ ClassMethod CloseIssue(uid As %String) As %Status
     quit ..Reply({"uid": (uid), "status": "closed"})
 }
 
+ClassMethod Body() As %DynamicObject
+{
+    set body = {}
+    try { set body = {}.%FromJSON(%request.Content) } catch {}
+    quit body
+}
+
+ClassMethod CountLot(lot As %String) As %Status
+{
+    set r = ##class(MondayMorning.Lots).Count(lot, ..Body().quantity)
+    quit:r.error'="" ..Reply(r, $select(r.error["unknown lot": "404 Not Found", 1: "400 Bad Request"))
+    quit ..Reply(r)
+}
+
+ClassMethod AuditFields() As %Status
+{
+    quit ..Reply(##class(MondayMorning.Audit).Fields())
+}
+
+ClassMethod AuditWatch() As %Status
+{
+    set b = ..Body()
+    set r = ##class(MondayMorning.Audit).Watch(b.table, b.field, %request.GetCgiEnv("HTTP_X_MM_USER"))
+    quit:r.error'="" ..Reply(r, "400 Bad Request")
+    quit ..Reply(r)
+}
+
+ClassMethod AuditUnwatch(table As %String, field As %String) As %Status
+{
+    set r = ##class(MondayMorning.Audit).Unwatch(table, field)
+    quit:r.error'="" ..Reply(r, "404 Not Found")
+    quit ..Reply(r)
+}
+
+ClassMethod AuditTables() As %Status
+{
+    quit ..Reply(##class(MondayMorning.Audit).Tables())
+}
+
+ClassMethod AuditHistory() As %Status
+{
+    quit ..Reply(##class(MondayMorning.Audit).History($get(%request.Data("table", 1)), $get(%request.Data("field", 1)), $get(%request.Data("key", 1)), $get(%request.Data("limit", 1)), $get(%request.Data("by", 1))))
+}
+
 /// One call for the whole screen.
 ClassMethod Dashboard() As %Status
 {
@@ -152,6 +208,7 @@ ClassMethod Dashboard() As %Status
     set out.humidity = ##class(MondayMorning.Humidity).Check(0).zones
     set out.issues = ..OpenIssues()
     set out.shelfLife = ..ShelfLife()
+    set out.auditFields = ##class(MondayMorning.Audit).Fields()
     quit ..Reply(out)
 }
 

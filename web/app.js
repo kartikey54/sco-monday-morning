@@ -6,8 +6,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
 const num = (n) => Number(n).toLocaleString("en-US");
 
-async function getJSON(path, opts) {
-  const r = await fetch(`${API}/${path}`, opts);
+// The name typed in "You are" goes with every change, so the audit trail says who did it.
+const actor = () => ($("actor").value || "").trim() || "Sam";
+
+async function getJSON(path, opts = {}) {
+  const headers = { "X-MM-User": actor(), ...(opts.headers || {}) };
+  if (opts.body) headers["Content-Type"] = "application/json";
+  const r = await fetch(`${API}/${path}`, { ...opts, headers });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.error || body.summary || r.statusText);
   return body;
@@ -112,7 +117,10 @@ async function findLot(e) {
       ? `<div class="pick"><b>${esc(r.lot.lotNumber)}</b> \u00B7 ${num(r.lot.quantityAvailable)} available \u00B7 expires ${esc(r.lot.expirationDate.slice(0, 10))} (${r.lot.daysOfShelfLife} d left) \u00B7 ${esc(r.lot.zoneName)}</div>`
       : `<div class="none">${esc(r.message)}</div>`;
     const skipped = r.skipped.length ? `<div class="skip">Skipped:<ul>${r.skipped.map((s) => `<li>${esc(s.lotNumber)}: ${esc(s.reason)} (${esc((s.expirationDate || "").slice(0, 10))}, ${num(s.quantityAvailable)} units)</li>`).join("")}</ul></div>` : "";
-    $("lotResult").innerHTML = pick + skipped + `<div class="skip">Ship cutoff ${esc(r.shipCutoff.slice(0, 10))} \u00B7 <a href="${API}/lots/next/${encodeURIComponent(item)}" target="_blank" rel="noopener">API</a></div>`;
+    const count = r.lot
+      ? `<form class="countform" id="countForm" data-lot="${esc(r.lot.lotNumber)}"><span>Counted on the shelf:</span><input id="countQty" type="number" min="0" step="1" value="${esc(r.lot.quantityAvailable)}" aria-label="Counted quantity"><button class="btn small" type="submit">Save count</button><a href="#aud-h" data-hist="${esc(r.lot.lotNumber)}">History</a></form>`
+      : "";
+    $("lotResult").innerHTML = pick + count + skipped + `<div class="skip">Ship cutoff ${esc(r.shipCutoff.slice(0, 10))} \u00B7 <a href="${API}/lots/next/${encodeURIComponent(item)}" target="_blank" rel="noopener">API</a></div>`;
   } catch (err) {
     $("lotResult").innerHTML = `<span class="err">${esc(err.message)}</span>`;
   }
@@ -138,8 +146,9 @@ $("issues").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-uid]");
   if (!b) return;
   b.disabled = true;
-  await getJSON(`issues/${encodeURIComponent(b.dataset.uid)}/close`, { method: "POST", body: JSON.stringify({ note: "Handled from the Monday Morning dashboard" }) });
-  load();
+  await getJSON(`issues/${encodeURIComponent(b.dataset.uid)}/close`, { method: "POST", headers: { "X-MM-Reason": "marked done on the dashboard" }, body: JSON.stringify({ note: `Handled by ${actor()} from the Monday Morning dashboard` }) });
+  await load();
+  showHistory({ key: b.dataset.uid });
 });
 $("weatherBtn").addEventListener("click", async () => {
   const b = $("weatherBtn");
@@ -154,3 +163,86 @@ $("weatherBtn").addEventListener("click", async () => {
 
 load().catch((e) => { $("asof").innerHTML = `<span class="err">Could not load: ${esc(e.message)}</span>`; });
 loadItems().then(findLot).catch(() => {});
+
+// ---- Who changed what: field-level audit trail (Ideas Portal DPI-I-978) ----
+let auditTables = [];
+
+function renderWatched(fields) {
+  $("watched").innerHTML = fields.map((f) => `<span class="chip" data-t="${esc(f.table)}" data-f="${esc(f.field)}" title="Show this field's history">${esc(f.table.replace("SC_Data.", ""))}.${esc(f.field)} <span class="n">${num(f.changes)}</span><button type="button" data-rm="1" aria-label="Stop auditing ${esc(f.field)}">\u00D7</button></span>`).join("") || "<span class=\"sub2\">None. Pick a field on the right.</span>";
+  const cur = $("histField").value;
+  $("histField").innerHTML = `<option value="">All audited fields</option>` + fields.map((f) => `<option value="${esc(f.table + "|" + f.field)}">${esc(f.table.replace("SC_Data.", ""))}.${esc(f.field)}</option>`).join("");
+  $("histField").value = cur;
+}
+
+async function loadWatched() {
+  renderWatched(await getJSON("audit/fields"));
+}
+
+function fillWatchFields() {
+  const t = auditTables.find((x) => x.table === $("watchTable").value);
+  $("watchField").innerHTML = (t ? t.columns : []).map((c) => `<option value="${esc(c.name)}">${esc(c.name)} (${esc(c.type)})</option>`).join("");
+}
+
+async function loadAuditTables() {
+  auditTables = await getJSON("audit/tables");
+  $("watchTable").innerHTML = auditTables.map((t) => `<option value="${esc(t.table)}">${esc(t.table.replace("SC_Data.", ""))}</option>`).join("");
+  $("watchTable").value = "SC_Data.ProductInventory";
+  fillWatchFields();
+}
+
+async function showHistory(filter = {}) {
+  if (filter.field !== undefined) $("histField").value = filter.field;
+  if (filter.key !== undefined) $("histKey").value = filter.key;
+  const [table, field] = ($("histField").value || "|").split("|");
+  const q = new URLSearchParams({ table: table || "", field: field || "", key: $("histKey").value.trim(), by: $("histBy").value.trim(), limit: 200 });
+  const rows = await getJSON(`audit/history?${q}`);
+  const show = (v) => (v === "" || v === null || v === undefined ? "<i>empty</i>" : esc(v));
+  document.querySelector("#history tbody").innerHTML = rows.map((c) => `<tr>
+    <td>${esc(c.changedAt.slice(0, 19))}</td>
+    <td>${esc(c.changedBy)}${c.irisUser && c.irisUser !== c.changedBy ? `<div class="via">IRIS user ${esc(c.irisUser)}</div>` : ""}</td>
+    <td>${esc(c.table.replace("SC_Data.", ""))} <b>${esc(c.key || c.rowId)}</b></td>
+    <td>${esc(c.field)}</td>
+    <td>${c.action === "UPDATE" ? `<span class="old">${show(c.old)}</span> \u2192 <span class="new">${show(c.new)}</span>` : c.action === "INSERT" ? `created as <span class="new">${show(c.new)}</span>` : `deleted, was <span class="old">${show(c.old)}</span>`}</td>
+    <td class="via">${esc(c.via)}${c.reason ? `<div>${esc(c.reason)}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">No changes recorded yet for this filter.</td></tr>`;
+}
+
+$("actor").value = localStorage.getItem("mmActor") || "Sam";
+$("actor").addEventListener("change", () => localStorage.setItem("mmActor", actor()));
+$("watchTable").addEventListener("change", fillWatchFields);
+$("watchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const r = await getJSON("audit/fields", { method: "POST", body: JSON.stringify({ table: $("watchTable").value, field: $("watchField").value }) });
+    await loadWatched();
+    showHistory({ field: `${r.table}|${r.field}`, key: "" });
+  } catch (err) { alert(err.message); }
+});
+$("watched").addEventListener("click", async (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  if (e.target.dataset.rm) {
+    if (!confirm(`Stop auditing ${chip.dataset.t}.${chip.dataset.f}? The history already recorded is kept.`)) return;
+    await getJSON(`audit/fields/${encodeURIComponent(chip.dataset.t)}/${encodeURIComponent(chip.dataset.f)}`, { method: "DELETE" });
+    return loadWatched();
+  }
+  showHistory({ field: `${chip.dataset.t}|${chip.dataset.f}`, key: "" });
+});
+$("histForm").addEventListener("submit", (e) => { e.preventDefault(); showHistory(); });
+$("lotResult").addEventListener("submit", async (e) => {
+  if (e.target.id !== "countForm") return;
+  e.preventDefault();
+  const lot = e.target.dataset.lot;
+  try {
+    await getJSON(`lots/${encodeURIComponent(lot)}/count`, { method: "POST", headers: { "X-MM-Reason": "cycle count" }, body: JSON.stringify({ quantity: $("countQty").value }) });
+    await findLot();
+    await loadWatched();
+    showHistory({ field: "SC_Data.ProductInventory|quantity", key: lot });
+  } catch (err) { alert(err.message); }
+});
+$("lotResult").addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-hist]");
+  if (a) showHistory({ field: "", key: a.dataset.hist });
+});
+
+loadAuditTables().catch(() => {});
+loadWatched().then(() => showHistory()).catch(() => {});
